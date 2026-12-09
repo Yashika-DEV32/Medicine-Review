@@ -1,0 +1,188 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediReview - Review Details</title>
+</head>
+
+<body>
+
+    <h1>MediReview</h1>
+    <h2>Review Details</h2>
+
+    <p id="loading">Loading review details...</p>
+    <p id="error-message" style="color: red;"></p>
+
+    <table border="1" cellpadding="10" cellspacing="0">
+
+        <tr>
+            <th>Review ID</th>
+            <td id="review-id"></td>
+        </tr>
+
+        <tr>
+            <th>Disease</th>
+            <td id="disease"></td>
+        </tr>
+
+        <tr>
+            <th>Medicine</th>
+            <td id="medicine"></td>
+        </tr>
+
+        <tr>
+            <th>Original Review</th>
+            <td id="original-review"></td>
+        </tr>
+
+        <tr>
+            <th>Cleaned Review</th>
+            <td id="cleaned-review"></td>
+        </tr>
+
+        <tr>
+            <th>Prediction</th>
+            <td id="prediction"></td>
+        </tr>
+
+    </table>
+
+    <br>
+
+    <!-- Full Update -->
+    <a href="{% url 'update_review' review_id %}">
+        <button type="button">Edit Review</button>
+    </a>
+
+    <!-- Partial Update -->
+    <a href="{% url 'patch_review' review_id %}">
+        <button type="button">Partially Update Review</button>
+    </a>
+
+    <!-- Delete Review -->
+    <button type="button" onclick="deleteReview()">
+        Delete Review
+    </button>
+
+    <br><br>
+
+    <!-- Back to History -->
+    <a href="{% url 'home' %}">
+        Back to Review History
+    </a>
+
+
+    <script>
+
+        const API_URL = "http://127.0.0.1:8001";
+
+        // Get review ID from Django URL
+        const reviewId = "{{ review_id }}";
+
+
+        // STEP 1: Fetch review details
+
+        async function loadReviewDetails() {
+
+            const loading = document.getElementById("loading");
+            const errorMessage = document.getElementById("error-message");
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/reviews/${reviewId}`,
+                    {
+                        method: "GET"
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Review not found. Status: " + response.status
+                    );
+                }
+
+                const review = await response.json();
+
+                document.getElementById("review-id").textContent = review.id;
+                document.getElementById("disease").textContent = review.disease ?? "Not available";
+                document.getElementById("medicine").textContent = review.medicine ?? "Not available";
+                document.getElementById("original-review").textContent = review.review ?? "Not available";
+                document.getElementById("cleaned-review").textContent = review.cleaned_review ?? "Not available";
+                document.getElementById("prediction").textContent = review.prediction ?? "Not available";
+
+                loading.textContent = "";
+
+            }
+
+            catch (error) {
+
+                loading.textContent = "";
+                errorMessage.textContent = error.message;
+
+                console.error("GET error:", error);
+
+            }
+
+        }
+
+
+        // STEP 2: Delete review using POST
+
+        async function deleteReview() {
+
+            const confirmDelete = confirm(
+                "Are you sure you want to delete this review?"
+            );
+
+            if (!confirmDelete) {
+                return;
+            }
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/reviews/${reviewId}/delete`,
+                    {
+                        method: "POST"
+                    }
+                );
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.detail || "Failed to delete review."
+                    );
+                }
+
+                alert("Review deleted successfully!");
+
+                window.location.href = "/";
+
+            }
+
+            catch (error) {
+
+                alert("Error: " + error.message);
+
+                console.error("Delete error:", error);
+
+            }
+
+        }
+
+
+        // STEP 3: Load review when page opens
+
+        loadReviewDetails();
+
+    </script>
+
+</body>
+
+</html>
+```

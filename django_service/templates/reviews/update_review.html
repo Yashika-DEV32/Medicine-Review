@@ -1,0 +1,182 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediReview - Update Review</title>
+</head>
+
+<body>
+
+    <h1>MediReview</h1>
+    <h2>Update Medicine Review</h2>
+
+    <p id="loading">Loading review details...</p>
+    <p id="message"></p>
+
+    <form id="update-form">
+
+        <label for="disease">Disease:</label><br>
+        <input type="text" id="disease" name="disease" required>
+
+        <br><br>
+
+        <label for="medicine">Medicine:</label><br>
+        <input type="text" id="medicine" name="medicine" required>
+
+        <br><br>
+
+        <label for="review">Medicine Review:</label><br>
+        <textarea id="review" name="review" rows="6" cols="50" required></textarea>
+
+        <br><br>
+
+        <button type="submit">Update Review</button>
+
+    </form>
+
+    <br>
+
+    <a href="/">Back to Review History</a>
+
+    <script>
+
+        alert("Update Review JavaScript is running!");
+
+        console.log("Update Review JavaScript loaded");
+
+        const API_URL = "http://127.0.0.1:8001";
+
+        const reviewId = "{{ review_id }}";
+
+        const form = document.getElementById("update-form");
+        const message = document.getElementById("message");
+        const loading = document.getElementById("loading");
+
+
+        // STEP 1: Fetch existing review
+
+        async function loadReview() {
+
+            console.log("Loading review:", reviewId);
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/reviews/${reviewId}`,
+                    {
+                        method: "GET"
+                    }
+                );
+
+                console.log("GET response status:", response.status);
+
+                if (!response.ok) {
+                    throw new Error("Review not found.");
+                }
+
+                const review = await response.json();
+
+                console.log("Fetched review:", review);
+
+                document.getElementById("disease").value = review.disease ?? "";
+                document.getElementById("medicine").value = review.medicine ?? "";
+                document.getElementById("review").value = review.review ?? "";
+
+                loading.textContent = "";
+
+            }
+
+            catch (error) {
+
+                console.error("GET error:", error);
+
+                loading.textContent = "";
+
+                message.style.color = "red";
+                message.textContent = error.message;
+
+                form.style.display = "none";
+
+            }
+
+        }
+
+
+        // STEP 2: Submit updated review using POST
+
+        form.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            console.log("Update form submitted");
+
+            const data = {
+                disease: document.getElementById("disease").value,
+                medicine: document.getElementById("medicine").value,
+                review: document.getElementById("review").value
+            };
+
+            console.log("Sending data:", data);
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/reviews/${reviewId}/update`,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(data)
+                    }
+                );
+
+                console.log("POST response status:", response.status);
+
+                const result = await response.json();
+
+                console.log("POST response:", result);
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.detail
+                            ? JSON.stringify(result.detail)
+                            : "Failed to update review."
+                    );
+                }
+
+                message.style.color = "green";
+                message.textContent = "Review updated successfully!";
+
+                window.location.href = `/review/${reviewId}/`;
+
+            }
+
+            catch (error) {
+
+                console.error("POST error:", error);
+
+                message.style.color = "red";
+                message.textContent = "Error: " + error.message;
+
+            }
+
+        });
+
+
+        // STEP 3: Load review when page opens
+
+        loadReview();
+
+    </script>
+
+</body>
+
+</html>
+```
+

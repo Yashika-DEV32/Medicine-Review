@@ -1,0 +1,237 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    <title>MediReview - Review History</title>
+
+    <style>
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .logout-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .logout-btn:hover {
+            background-color: #b02a37;
+        }
+
+        .assessment-cell {
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+
+        <h1>MediReview</h1>
+
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">Logout</button>
+        </form>
+
+    </div>
+
+    <h2>Medicine Review History</h2>
+
+    <a href="{% url 'create_review' %}">
+        + Create New Review
+    </a>
+
+    <br><br>
+
+    <p id="loading">Loading reviews...</p>
+
+    <p id="error-message" style="color: red;"></p>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Disease</th>
+                <th>Medicine</th>
+                <th>Original Review</th>
+                <th>Cleaned Review</th>
+                <th>Automated  Prediction</th>
+                <th>Human Assessment</th>
+            </tr>
+        </thead>
+
+        <tbody id="review-table-body">
+        </tbody>
+
+    </table>
+
+
+    <script>
+
+        const API_URL = "http://127.0.0.1:8001";
+
+
+        // Convert assessment values into readable labels
+        function formatHumanAssessment(assessment) {
+
+            const assessmentLabels = {
+
+                "side_effect_confirmed":
+                    "Side Effect Confirmed",
+
+                "no_side_effect_identified":
+                    "No Side Effect Identified",
+
+                "requires_further_review":
+                    "Requires Further Review"
+
+            };
+
+            return assessmentLabels[assessment] || "Not assessed";
+
+        }
+
+
+        // Load all reviews from FastAPI
+        async function loadReviews() {
+
+            const tableBody =
+                document.getElementById("review-table-body");
+
+            const loading =
+                document.getElementById("loading");
+
+            const errorMessage =
+                document.getElementById("error-message");
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/reviews`,
+                    {
+                        method: "GET",
+                        credentials: "include"
+                    }
+                );
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "API returned status: " + response.status
+                    );
+
+                }
+
+                const reviews = await response.json();
+
+                tableBody.innerHTML = "";
+
+                reviews.forEach(review => {
+
+                    const row = document.createElement("tr");
+
+
+                    // Clickable Review ID
+                    const idCell = document.createElement("td");
+
+                    const idLink = document.createElement("a");
+
+                    idLink.href = `/review/${review.id}/`;
+
+                    idLink.textContent = review.id;
+
+                    idCell.appendChild(idLink);
+
+                    row.appendChild(idCell);
+
+
+                    // Existing review details
+                    const values = [
+
+                        review.disease ?? "Not available",
+
+                        review.medicine ?? "Not available",
+
+                        review.review ?? "Not available",
+
+                        review.cleaned_review ?? "Not available",
+
+                        review.prediction ?? "Not available"
+
+                    ];
+
+
+                    // Display review details
+                    values.forEach(value => {
+
+                        const cell = document.createElement("td");
+
+                        cell.textContent = value;
+
+                        row.appendChild(cell);
+
+                    });
+
+
+                    // Human Assessment
+                    const assessmentCell =
+                        document.createElement("td");
+
+                    assessmentCell.className = "assessment-cell";
+
+                    assessmentCell.textContent =
+                        formatHumanAssessment(review.human_assessment);
+
+                    row.appendChild(assessmentCell);
+
+
+                    // Add completed row to table
+                    tableBody.appendChild(row);
+
+                });
+
+
+                loading.textContent = reviews.length
+                    ? ""
+                    : "No reviews found.";
+
+            }
+
+            catch (error) {
+
+                loading.textContent = "";
+
+                errorMessage.textContent = error.message;
+
+                console.error("Error loading reviews:", error);
+
+            }
+
+        }
+
+
+        // Load reviews when page opens
+        loadReviews();
+
+    </script>
+
+</body>
+</html>

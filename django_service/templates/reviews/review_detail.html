@@ -1,0 +1,1203 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MediReview | Medicine Experience Details</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f7fb;
+            color: #263445;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(120deg, #07566f, #0e6f8f);
+            color: white;
+            padding: 22px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 25px;
+        }
+
+        .brand p {
+            margin: 5px 0 0;
+            font-size: 13px;
+            color: #d9edf3;
+        }
+
+        .header a {
+            color: white;
+            text-decoration: none;
+            border: 1px solid rgba(255,255,255,0.6);
+            padding: 9px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+        }
+
+        .header a:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* MAIN */
+        .dashboard {
+            max-width: 1250px;
+            margin: 30px auto;
+            padding: 0 22px 40px;
+        }
+
+        .page-heading {
+            margin-bottom: 24px;
+        }
+
+        .page-heading h2 {
+            margin: 0;
+            font-size: 25px;
+            color: #183b50;
+        }
+
+        .page-heading p {
+            margin: 6px 0 0;
+            color: #718096;
+            font-size: 14px;
+        }
+
+        /* CARDS */
+        .card {
+            background: white;
+            border: 1px solid #e5ebf1;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(28,54,78,0.045);
+        }
+
+        .card-heading {
+            margin: 0 0 20px;
+            color: #174d64;
+            font-size: 18px;
+            font-weight: 650;
+            padding-bottom: 13px;
+            border-bottom: 1px solid #edf1f5;
+        }
+
+        /* EXPERIENCE SUMMARY */
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .detail-item {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #edf1f5;
+            min-width: 0;
+        }
+
+        .detail-item.full {
+            grid-column: 1 / -1;
+        }
+
+        .detail-label {
+            display: block;
+            color: #718096;
+            font-size: 12px;
+            font-weight: 650;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 9px;
+        }
+
+        .detail-value {
+            color: #293b4d;
+            font-size: 14px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-family: inherit;
+            margin: 0;
+        }
+
+        /* INITIAL RESULT */
+        .prediction-value {
+            display: inline-block;
+            background: #e8f4f7;
+            color: #075d78;
+            border: 1px solid #c7e4eb;
+            padding: 8px 15px;
+            border-radius: 7px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        /* MEDICAL INFORMATION */
+        .entity-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .entity-section {
+            background: #fbfcfe;
+            border: 1px solid #e8edf2;
+            border-radius: 9px;
+            padding: 17px;
+            min-width: 0;
+        }
+
+        .entity-section h3 {
+            margin: 0 0 12px;
+            font-size: 15px;
+            color: #31556a;
+        }
+
+        .entity-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .entity-item {
+            background: #edf5f8;
+            border: 1px solid #d5e7ed;
+            border-radius: 20px;
+            padding: 7px 12px;
+            font-size: 13px;
+            color: #24566a;
+        }
+
+        .entity-count {
+            color: #6b8190;
+            font-size: 11px;
+        }
+
+        .empty-message {
+            color: #929eaa;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        /* SAFETY REVIEW */
+        .assessment-section {
+            border-top: 4px solid #0e6f8f;
+        }
+
+        .assessment-result {
+            background: #f8fafc;
+            border: 1px solid #e5ebf1;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+
+        .result-heading {
+            margin-bottom: 22px;
+        }
+
+        .outcome-badge {
+            display: inline-block;
+            padding: 9px 15px;
+            border-radius: 7px;
+            background: #fff4df;
+            color: #946200;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .outcome-badge.confirmed {
+            background: #fdeaea;
+            color: #b42318;
+        }
+
+        .outcome-badge.clear {
+            background: #e7f5ec;
+            color: #187443;
+        }
+
+        .outcome-badge.pending {
+            background: #edf1f5;
+            color: #617486;
+        }
+
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .result-item {
+            min-width: 0;
+        }
+
+        .result-item p {
+            margin: 7px 0 0;
+            color: #34495e;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        /* ASSESSMENT FORM */
+        .assessment-form {
+            max-width: 700px;
+        }
+
+        .assessment-form label {
+            display: block;
+            margin: 17px 0 8px;
+            font-size: 13px;
+            font-weight: 650;
+            color: #34495e;
+        }
+
+        .assessment-form select,
+        .assessment-form textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d6dee7;
+            border-radius: 7px;
+            background: white;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .assessment-form select:focus,
+        .assessment-form textarea:focus {
+            border-color: #0e6f8f;
+            box-shadow: 0 0 0 3px rgba(14,111,143,0.1);
+        }
+
+        .assessment-form textarea {
+            resize: vertical;
+        }
+
+        .assessment-form button {
+            margin-top: 18px;
+            padding: 12px 20px;
+            background: #0e6f8f;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .assessment-form button:hover {
+            background: #09566f;
+        }
+
+        .assessment-form button:disabled {
+            background: #8998a3;
+            cursor: not-allowed;
+        }
+
+        #assessment-message {
+            margin-top: 14px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .error {
+            color: #c0392b;
+        }
+
+        #loading {
+            color: #0e6f8f;
+            font-size: 14px;
+        }
+
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #8795a3;
+            font-size: 12px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 700px) {
+            .dashboard {
+                margin-top: 20px;
+                padding: 0 13px 25px;
+            }
+
+            .details-grid,
+            .entity-grid,
+            .result-details {
+                grid-template-columns: 1fr;
+            }
+
+            .detail-item.full {
+                grid-column: auto;
+            }
+
+            .card {
+                padding: 17px;
+            }
+
+            .page-heading h2 {
+                font-size: 21px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <div class="brand">
+            <h1>MediReview</h1>
+            <p>Medicine Safety Intelligence Platform</p>
+        </div>
+
+        <a href="{% url 'home' %}">
+            ← Back to Review History
+        </a>
+
+    </header>
+
+
+    <main class="dashboard">
+
+        <!-- PAGE HEADING -->
+        <div class="page-heading">
+            <h2>Medicine Experience Details</h2>
+            <p>Medicine experience and safety overview</p>
+        </div>
+
+        <p id="loading">Loading review details...</p>
+
+        <p id="error-message" class="error"></p>
+
+
+        <!-- EXPERIENCE SUMMARY -->
+        <section class="card">
+
+            <h3 class="card-heading">Experience Summary</h3>
+
+            <div class="details-grid">
+
+                <div class="detail-item">
+                    <span class="detail-label">Reference Number</span>
+                    <div class="detail-value" id="review-id">—</div>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Initial Safety Result</span>
+                    <div class="detail-value">
+                        <span class="prediction-value" id="prediction">
+                            Pending
+                        </span>
+                    </div>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Health Condition</span>
+                    <div class="detail-value" id="disease">—</div>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Medicine Name</span>
+                    <div class="detail-value" id="medicine">—</div>
+                </div>
+
+                <div class="detail-item full">
+                    <span class="detail-label">Reported Experience</span>
+                    <div class="detail-value">
+                        <pre id="original-review"></pre>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- IDENTIFIED MEDICAL INFORMATION -->
+        <section class="card">
+
+            <h3 class="card-heading">
+                Identified Medical Information
+            </h3>
+
+            <div class="entity-grid">
+
+                <div class="entity-section">
+                    <h3>Medicines</h3>
+                    <div id="medicines" class="entity-list"></div>
+                </div>
+
+                <div class="entity-section">
+                    <h3>Diseases and Health Conditions</h3>
+                    <div id="diseases" class="entity-list"></div>
+                </div>
+
+                <div class="entity-section">
+                    <h3>Experienced Symptoms</h3>
+                    <div id="reported-symptoms" class="entity-list"></div>
+                </div>
+
+                <div class="entity-section">
+                    <h3>Symptoms Not Experienced</h3>
+                    <div id="denied-symptoms" class="entity-list"></div>
+                </div>
+
+                <div class="entity-section">
+                    <h3>Previous Symptoms</h3>
+                    <div id="historical-symptoms" class="entity-list"></div>
+                </div>
+
+                <div class="entity-section">
+                    <h3>Symptoms Requiring Clarification</h3>
+                    <div id="uncertain-symptoms" class="entity-list"></div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- SAFETY REVIEW -->
+        <section class="card assessment-section">
+
+            <h3 class="card-heading">Safety Review</h3>
+
+            <!-- SAVED REVIEW OUTCOME -->
+            <div class="assessment-result">
+
+                <div class="result-heading">
+
+                    <span class="detail-label">
+                        Final Review Outcome
+                    </span>
+
+                    <div>
+                        <span id="human-assessment"
+                              class="outcome-badge pending">
+                            Not yet reviewed
+                        </span>
+                    </div>
+
+                </div>
+
+                <div class="result-details">
+
+                    <div class="result-item">
+                        <span class="detail-label">Reviewer Comments</span>
+                        <p id="assessment-notes">Not available</p>
+                    </div>
+
+                    <div class="result-item">
+                        <span class="detail-label">Reviewed By</span>
+                        <p id="assessed-by">Not available</p>
+                    </div>
+
+                    <div class="result-item">
+                        <span class="detail-label">Review Date</span>
+                        <p id="assessed-at">Not available</p>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- REVIEW FORM -->
+            <h3>Submit / Update Review</h3>
+
+            <form id="assessment-form" class="assessment-form">
+
+                <label for="human-assessment-input">
+                    Review Outcome
+                </label>
+
+                <select id="human-assessment-input" required>
+
+                    <option value="">Select review outcome</option>
+
+                    <option value="side_effect_confirmed">
+                        Side Effect Confirmed
+                    </option>
+
+                    <option value="no_side_effect_identified">
+                        No Side Effect Identified
+                    </option>
+
+                    <option value="requires_further_review">
+                        Further Review Required
+                    </option>
+
+                </select>
+
+
+                <label for="assessment-notes-input">
+                    Reviewer Comments
+                </label>
+
+                <textarea
+                    id="assessment-notes-input"
+                    rows="5"
+                    maxlength="2000"
+                    placeholder="Enter your review comments and reasoning..."
+                ></textarea>
+
+                <button type="submit" id="assessment-submit">
+                    Save Review Outcome
+                </button>
+
+            </form>
+
+            <p id="assessment-message"></p>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        MediReview | Medicine Safety Intelligence Platform
+    </footer>
+
+
+    <script>
+
+        const API_URL = "http://127.0.0.1:8001";
+
+        const reviewId = "{{ review_id|escapejs }}";
+
+
+        // ==========================================
+        // FORMAT API ERROR MESSAGES
+        // ==========================================
+
+        function getErrorMessage(data) {
+
+            if (typeof data === "string") {
+                return data;
+            }
+
+            if (Array.isArray(data)) {
+
+                return data.map(item => {
+
+                    if (typeof item === "string") {
+                        return item;
+                    }
+
+                    return item.msg ||
+                           item.message ||
+                           JSON.stringify(item);
+
+                }).join(", ");
+
+            }
+
+            if (data && typeof data === "object") {
+
+                if (typeof data.detail === "string") {
+                    return data.detail;
+                }
+
+                if (Array.isArray(data.detail)) {
+                    return getErrorMessage(data.detail);
+                }
+
+                if (data.message) {
+                    return data.message;
+                }
+
+                return JSON.stringify(data);
+
+            }
+
+            return "An unexpected error occurred.";
+
+        }
+
+
+        // ==========================================
+        // READ API RESPONSE SAFELY
+        // ==========================================
+
+        async function readResponse(response) {
+
+            const text = await response.text();
+
+            if (!text) {
+                return {};
+            }
+
+            try {
+                return JSON.parse(text);
+            } catch {
+                return text;
+            }
+
+        }
+
+
+        // ==========================================
+        // DISPLAY EXTRACTED MEDICAL INFORMATION
+        // ==========================================
+
+        function displayEntities(containerId, entities) {
+
+            const container =
+                document.getElementById(containerId);
+
+            container.innerHTML = "";
+
+
+            if (!Array.isArray(entities) || entities.length === 0) {
+
+                const message = document.createElement("p");
+
+                message.className = "empty-message";
+
+                message.textContent = "No information identified.";
+
+                container.appendChild(message);
+
+                return;
+
+            }
+
+
+            const groupedEntities = new Map();
+
+
+            entities.forEach(entity => {
+
+                const entityName =
+                    (entity.text || "").trim();
+
+                if (!entityName) {
+                    return;
+                }
+
+                const key = entityName.toLowerCase();
+
+
+                if (groupedEntities.has(key)) {
+
+                    groupedEntities.get(key).count++;
+
+                } else {
+
+                    groupedEntities.set(key, {
+                        name: entityName,
+                        count: 1
+                    });
+
+                }
+
+            });
+
+
+            if (groupedEntities.size === 0) {
+
+                const message = document.createElement("p");
+
+                message.className = "empty-message";
+
+                message.textContent = "No information identified.";
+
+                container.appendChild(message);
+
+                return;
+
+            }
+
+
+            groupedEntities.forEach(entity => {
+
+                const item = document.createElement("div");
+
+                item.className = "entity-item";
+
+
+                const name = document.createElement("strong");
+
+                name.textContent = entity.name;
+
+                item.appendChild(name);
+
+
+                if (entity.count > 1) {
+
+                    const count = document.createElement("span");
+
+                    count.className = "entity-count";
+
+                    count.textContent =
+                        " (" + entity.count + " occurrences)";
+
+                    item.appendChild(count);
+
+                }
+
+
+                container.appendChild(item);
+
+            });
+
+        }
+
+
+        // ==========================================
+        // DISPLAY SAVED REVIEW OUTCOME
+        // ==========================================
+
+        function displayHumanAssessment(review) {
+
+            const assessmentElement =
+                document.getElementById("human-assessment");
+
+
+            const assessmentLabels = {
+
+                "side_effect_confirmed":
+                    "Side Effect Confirmed",
+
+                "no_side_effect_identified":
+                    "No Side Effect Identified",
+
+                "requires_further_review":
+                    "Further Review Required"
+
+            };
+
+
+            const assessment = review.human_assessment || "";
+
+
+            assessmentElement.textContent =
+                assessmentLabels[assessment] || "Not yet reviewed";
+
+
+            assessmentElement.className = "outcome-badge";
+
+
+            if (assessment === "side_effect_confirmed") {
+
+                assessmentElement.classList.add("confirmed");
+
+            } else if (assessment === "no_side_effect_identified") {
+
+                assessmentElement.classList.add("clear");
+
+            } else {
+
+                assessmentElement.classList.add("pending");
+
+            }
+
+
+            // Reviewer comments
+
+            document.getElementById("assessment-notes").textContent =
+                typeof review.assessment_notes === "string" &&
+                review.assessment_notes.trim()
+                    ? review.assessment_notes.trim()
+                    : "No comments provided";
+
+
+            // Reviewer name
+
+            document.getElementById("assessed-by").textContent =
+                review.assessed_by_name || "Not available";
+
+
+            // Review date
+
+            document.getElementById("assessed-at").textContent =
+                review.assessed_at
+                    ? new Date(review.assessed_at).toLocaleString()
+                    : "Not available";
+
+
+            // Pre-fill existing outcome
+
+            document.getElementById("human-assessment-input").value =
+                assessment;
+
+
+            document.getElementById("assessment-notes-input").value =
+                review.assessment_notes || "";
+
+        }
+
+
+        // ==========================================
+        // DISPLAY INITIAL SAFETY RESULT
+        // ==========================================
+
+        function displayPrediction(prediction) {
+
+            const predictionElement =
+                document.getElementById("prediction");
+
+
+            const predictionLabels = {
+
+                "0": "Neutral",
+
+                "1": "No Side Effect",
+
+                "2": "Side Effect"
+
+            };
+
+
+            const value = String(prediction ?? "").trim();
+
+
+            predictionElement.textContent =
+                predictionLabels[value] || value || "Not available";
+
+        }
+
+
+        // ==========================================
+        // LOAD MEDICINE EXPERIENCE DETAILS
+        // ==========================================
+
+        async function loadReviewDetails() {
+
+            const loading =
+                document.getElementById("loading");
+
+            const errorMessage =
+                document.getElementById("error-message");
+
+
+            loading.textContent = "Loading review details...";
+
+            errorMessage.textContent = "";
+
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/reviews/${reviewId}`,
+                    {
+                        method: "GET",
+                        credentials: "include"
+                    }
+                );
+
+
+                const review = await readResponse(response);
+
+
+                if (!response.ok) {
+
+                    throw new Error(getErrorMessage(review));
+
+                }
+
+
+                // Experience summary
+
+                document.getElementById("review-id").textContent =
+                    review.id ?? "Not available";
+
+
+                document.getElementById("disease").textContent =
+                    review.disease || "Not available";
+
+
+                document.getElementById("medicine").textContent =
+                    review.medicine || "Not available";
+
+
+                document.getElementById("original-review").textContent =
+                    review.review || "Not available";
+
+
+                // Initial safety result
+
+                displayPrediction(review.prediction);
+
+
+                // Saved reviewer outcome
+
+                displayHumanAssessment(review);
+
+
+                // Identified medical information
+
+                const entities = Array.isArray(review.entities)
+                    ? review.entities
+                    : [];
+
+
+                const medicines = entities.filter(
+                    entity => entity.label === "medicine"
+                );
+
+
+                const diseases = entities.filter(
+                    entity => entity.label === "disease"
+                );
+
+
+                const symptoms = entities.filter(
+                    entity => entity.label === "symptom"
+                );
+
+
+                displayEntities("medicines", medicines);
+
+                displayEntities("diseases", diseases);
+
+
+                // Experienced symptoms
+
+                displayEntities(
+                    "reported-symptoms",
+                    symptoms.filter(
+                        entity => entity.context === "reported"
+                    )
+                );
+
+
+                // Symptoms not experienced
+
+                displayEntities(
+                    "denied-symptoms",
+                    symptoms.filter(
+                        entity => entity.context === "denied"
+                    )
+                );
+
+
+                // Previous symptoms
+
+                displayEntities(
+                    "historical-symptoms",
+                    symptoms.filter(
+                        entity => entity.context === "historical"
+                    )
+                );
+
+
+                // Symptoms requiring clarification
+
+                displayEntities(
+                    "uncertain-symptoms",
+                    symptoms.filter(
+                        entity =>
+                            entity.context === "uncertain" ||
+                            !entity.context
+                    )
+                );
+
+
+                loading.textContent = "";
+
+
+            } catch (error) {
+
+                loading.textContent = "";
+
+                errorMessage.textContent =
+                    error.message || "Unable to load review details.";
+
+                console.error("Review loading error:", error);
+
+            }
+
+        }
+
+
+        // ==========================================
+        // SUBMIT / UPDATE REVIEW OUTCOME
+        // ==========================================
+
+        document.getElementById("assessment-form")
+            .addEventListener("submit", async function(event) {
+
+                event.preventDefault();
+
+
+                const submitButton =
+                    document.getElementById("assessment-submit");
+
+
+                const message =
+                    document.getElementById("assessment-message");
+
+
+                const humanAssessment =
+                    document.getElementById(
+                        "human-assessment-input"
+                    ).value;
+
+
+                const assessmentNotes =
+                    document.getElementById(
+                        "assessment-notes-input"
+                    ).value.trim();
+
+
+                if (!humanAssessment) {
+
+                    message.style.color = "red";
+
+                    message.textContent =
+                        "Please select a review outcome.";
+
+                    return;
+
+                }
+
+
+                // Optional notes validation
+
+                if (assessmentNotes && assessmentNotes.length < 5) {
+
+                    message.style.color = "red";
+
+                    message.textContent =
+                        "Assessment notes must contain at least 5 characters.";
+
+                    return;
+
+                }
+
+
+                if (assessmentNotes && !/[A-Za-z]/.test(assessmentNotes)) {
+
+                    message.style.color = "red";
+
+                    message.textContent =
+                        "Assessment notes must contain alphabetic characters.";
+
+                    return;
+
+                }
+
+
+                submitButton.disabled = true;
+
+                submitButton.textContent = "Saving...";
+
+                message.textContent = "";
+
+
+                try {
+
+                    const response = await fetch(
+                        `${API_URL}/reviews/${reviewId}/assessment`,
+                        {
+                            method: "POST",
+
+                            credentials: "include",
+
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+
+                            body: JSON.stringify({
+
+                                human_assessment: humanAssessment,
+
+                                assessment_notes: assessmentNotes || null
+
+                            })
+
+                        }
+                    );
+
+
+                    const data = await readResponse(response);
+
+
+                    if (!response.ok) {
+
+                        throw new Error(
+                            getErrorMessage(data)
+                        );
+
+                    }
+
+
+                    message.style.color = "green";
+
+                    message.textContent =
+                        "Review outcome saved successfully!";
+
+
+                    // Reload updated details
+
+                    await loadReviewDetails();
+
+
+                } catch (error) {
+
+                    message.style.color = "red";
+
+                    message.textContent =
+                        error.message || "Unable to save review outcome.";
+
+                    console.error(
+                        "Review submission error:",
+                        error
+                    );
+
+                } finally {
+
+                    submitButton.disabled = false;
+
+                    submitButton.textContent =
+                        "Save Review Outcome";
+
+                }
+
+            });
+
+
+        // ==========================================
+        // LOAD PAGE
+        // ==========================================
+
+        loadReviewDetails();
+
+    </script>
+
+</body>
+
+</html>

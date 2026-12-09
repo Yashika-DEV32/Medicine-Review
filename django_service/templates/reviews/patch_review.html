@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediReview - Partial Update</title>
+</head>
+
+<body>
+
+    <h1>MediReview</h1>
+    <h2>Partially Update Review</h2>
+
+    <p id="loading">Loading review details...</p>
+    <p id="message"></p>
+
+    <form id="patch-form">
+
+        <h3>Select fields you want to update:</h3>
+
+        <!-- Disease -->
+        <input type="checkbox" id="update_disease">
+        <label for="update_disease">Update Disease:</label><br>
+
+        <input type="text" id="disease" disabled>
+
+        <br><br>
+
+        <!-- Medicine -->
+        <input type="checkbox" id="update_medicine">
+        <label for="update_medicine">Update Medicine:</label><br>
+
+        <input type="text" id="medicine" disabled>
+
+        <br><br>
+
+        <!-- Review -->
+        <input type="checkbox" id="update_review">
+        <label for="update_review">Update Review:</label><br>
+
+        <textarea id="review" rows="6" cols="50" disabled></textarea>
+
+        <br><br>
+
+        <button type="submit">Update Selected Fields</button>
+
+    </form>
+
+    <br>
+
+    <a href="/">Back to Review History</a>
+
+    <script>
+
+        alert("Partial Update JavaScript is running!");
+
+        console.log("Partial Update JavaScript loaded");
+
+        const API_URL = "http://127.0.0.1:8001";
+
+        const reviewId = "{{ review_id }}";
+
+        const form = document.getElementById("patch-form");
+        const message = document.getElementById("message");
+        const loading = document.getElementById("loading");
+
+
+        // Enable or disable fields using checkboxes
+
+        document.getElementById("update_disease").addEventListener("change", function() {
+            document.getElementById("disease").disabled = !this.checked;
+        });
+
+        document.getElementById("update_medicine").addEventListener("change", function() {
+            document.getElementById("medicine").disabled = !this.checked;
+        });
+
+        document.getElementById("update_review").addEventListener("change", function() {
+            document.getElementById("review").disabled = !this.checked;
+        });
+
+
+        // STEP 1: Fetch existing review
+
+        async function loadReview() {
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/reviews/${reviewId}`,
+                    {
+                        method: "GET"
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Review not found.");
+                }
+
+                const reviewData = await response.json();
+
+                document.getElementById("disease").value = reviewData.disease ?? "";
+                document.getElementById("medicine").value = reviewData.medicine ?? "";
+                document.getElementById("review").value = reviewData.review ?? "";
+
+                loading.textContent = "";
+
+            }
+
+            catch (error) {
+
+                loading.textContent = "";
+
+                message.style.color = "red";
+                message.textContent = error.message;
+
+                form.style.display = "none";
+
+                console.error("GET error:", error);
+
+            }
+
+        }
+
+
+        // STEP 2: Submit selected fields using POST
+
+        form.addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const data = {};
+
+            if (document.getElementById("update_disease").checked) {
+                data.disease = document.getElementById("disease").value;
+            }
+
+            if (document.getElementById("update_medicine").checked) {
+                data.medicine = document.getElementById("medicine").value;
+            }
+
+            if (document.getElementById("update_review").checked) {
+                data.review = document.getElementById("review").value;
+            }
+
+            // Check whether at least one field is selected
+
+            if (Object.keys(data).length === 0) {
+
+                message.style.color = "red";
+                message.textContent = "Please select at least one field to update.";
+
+                return;
+
+            }
+
+            console.log("Selected fields:", data);
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/reviews/${reviewId}/partial-update`,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(data)
+                    }
+                );
+
+                const result = await response.json();
+
+                console.log("POST response:", result);
+
+                if (!response.ok) {
+                    throw new Error(
+                        result.detail
+                            ? JSON.stringify(result.detail)
+                            : "Failed to update review."
+                    );
+                }
+
+                message.style.color = "green";
+                message.textContent = "Selected fields updated successfully!";
+
+                window.location.href = `/review/${reviewId}/`;
+
+            }
+
+            catch (error) {
+
+                console.error("POST error:", error);
+
+                message.style.color = "red";
+                message.textContent = "Error: " + error.message;
+
+            }
+
+        });
+
+
+        // STEP 3: Load review when page opens
+
+        loadReview();
+
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,68 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MediReview - Welcome</title>
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+    <header>
+        <h1>MediReview</h1>
+        <p>Medicine Safety Review System</p>
+
+        <form method="POST" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Logout</button>
+        </form>
+    </header>
+
+    <main class="welcome-container">
+
+        <h2>Welcome, {{ request.user.username }}!</h2>
+
+        <p>
+            Manage medicine reviews and results in one place.
+        </p>
+
+        <div class="welcome-options">
+
+            <div class="option-card">
+                <h3>Create New Review</h3>
+
+                <p>
+                    Submit a medicine-related review and
+                    get an AI prediction.
+                </p>
+
+                <a href="{% url 'create_review' %}">
+                    Create Review
+                </a>
+            </div>
+
+            <div class="option-card">
+                <h3>View Review History</h3>
+
+                <p>
+                    Explore previously submitted medicine
+                    reviews and prediction results.
+                </p>
+
+                <a href="{% url 'home' %}">
+                    View Reviews
+                </a>
+            </div>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

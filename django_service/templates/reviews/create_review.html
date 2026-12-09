@@ -1,0 +1,587 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MediReview - Create Review</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+            background: #f5f8fa;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        h2 {
+            color: #0e6f8f;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input[type="text"],
+        input[type="file"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 7px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        .radio-option {
+            display: inline-block;
+            margin: 15px 20px 15px 0;
+        }
+
+        .radio-option label {
+            display: inline;
+            font-weight: normal;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 20px;
+            background: #0e6f8f;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #status-message {
+            margin-top: 15px;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .hint {
+            color: #666;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>MediReview</h1>
+    <h2>Create Medicine Review</h2>
+
+    <form id="review-form" method="POST">
+
+        {% csrf_token %}
+
+        <h3>Provide Patient Information</h3>
+
+        <!-- Input type selection -->
+
+        <div class="radio-option">
+            <input
+                type="radio"
+                name="input_type"
+                value="text"
+                id="text-option"
+                checked
+            >
+            <label for="text-option">Enter Review Text</label>
+        </div>
+
+        <div class="radio-option">
+            <input
+                type="radio"
+                name="input_type"
+                value="pdf"
+                id="pdf-option"
+            >
+            <label for="pdf-option">Upload PDF</label>
+        </div>
+
+        <!-- Text input -->
+
+        <div id="text-section">
+
+            <label for="review">Patient Review *</label>
+
+            <textarea
+                id="review"
+                rows="6"
+                maxlength="10000"
+                placeholder="Enter or paste patient review..."
+            ></textarea>
+
+            <p class="hint">
+                Review must contain 10–10000 characters.
+            </p>
+
+        </div>
+
+        <!-- PDF input -->
+
+        <div id="pdf-section" style="display: none;">
+
+            <label for="pdf-file">Upload Patient PDF *</label>
+
+            <input
+                type="file"
+                id="pdf-file"
+                accept=".pdf,application/pdf"
+            >
+
+            <p class="hint">
+                Only text-based PDFs with selectable text are supported.
+                Maximum file size: 5 MB.
+            </p>
+
+        </div>
+
+        <!-- Optional disease -->
+
+        <label for="disease">Disease (Optional)</label>
+
+        <input
+            type="text"
+            id="disease"
+            placeholder="Enter disease if known"
+            maxlength="255"
+        >
+
+        <!-- Optional medicine -->
+
+        <label for="medicine">Medicine (Optional)</label>
+
+        <input
+            type="text"
+            id="medicine"
+            placeholder="Enter medicine if known"
+            maxlength="255"
+        >
+
+        <button type="submit" id="submit-button">
+            Submit Review
+        </button>
+
+        <p id="status-message"></p>
+
+    </form>
+
+    <br>
+
+    <a href="{% url 'home' %}">Back to Review History</a>
+
+</div>
+
+
+<script>
+
+    const API_URL = "http://127.0.0.1:8001";
+
+    const form = document.getElementById("review-form");
+
+    const textSection = document.getElementById("text-section");
+    const pdfSection = document.getElementById("pdf-section");
+
+    const reviewInput = document.getElementById("review");
+    const pdfInput = document.getElementById("pdf-file");
+
+    const diseaseInput = document.getElementById("disease");
+    const medicineInput = document.getElementById("medicine");
+
+    const submitButton = document.getElementById("submit-button");
+    const statusMessage = document.getElementById("status-message");
+
+
+    // ----------------------------------
+    // 1. Toggle input method
+    // ----------------------------------
+
+    function toggleInputType() {
+
+        const selectedOption = document.querySelector(
+            'input[name="input_type"]:checked'
+        );
+
+        const inputType = selectedOption.value;
+
+        textSection.style.display =
+            inputType === "text" ? "block" : "none";
+
+        pdfSection.style.display =
+            inputType === "pdf" ? "block" : "none";
+
+        reviewInput.required = inputType === "text";
+        pdfInput.required = inputType === "pdf";
+
+        statusMessage.textContent = "";
+        statusMessage.className = "";
+    }
+
+
+    document.querySelectorAll(
+        'input[name="input_type"]'
+    ).forEach(option => {
+
+        option.addEventListener("change", toggleInputType);
+
+    });
+
+
+    // ----------------------------------
+    // 2. Basic review text validation
+    // ----------------------------------
+
+    function validateReviewText(value) {
+
+        if (typeof value !== "string") {
+            throw new Error("Review must be text.");
+        }
+
+        const review = value.trim();
+
+        if (!review) {
+            throw new Error("Review cannot be empty.");
+        }
+
+        if (review.length < 10) {
+            throw new Error(
+                "Review must contain at least 10 characters."
+            );
+        }
+
+        if (review.length > 10000) {
+            throw new Error(
+                "Review cannot exceed 10000 characters."
+            );
+        }
+
+        if (!/[A-Za-z]/.test(review)) {
+            throw new Error(
+                "Review must contain alphabetic characters."
+            );
+        }
+
+        return review;
+    }
+
+
+    // ----------------------------------
+    // 3. Validate optional fields
+    // ----------------------------------
+
+    function validateOptionalField(value, fieldName) {
+
+        const text = value.trim();
+
+        if (!text) {
+            return null;
+        }
+
+        if (text.length > 255) {
+            throw new Error(
+                fieldName + " cannot exceed 255 characters."
+            );
+        }
+
+        if (!/[A-Za-z]/.test(text)) {
+            throw new Error(
+                fieldName + " must contain letters."
+            );
+        }
+
+        return text;
+    }
+
+
+    // ----------------------------------
+    // 4. Validate PDF file
+    // ----------------------------------
+
+    function validatePdfFile(file) {
+
+        if (!file) {
+            throw new Error("Please select a PDF file.");
+        }
+
+        if (
+            file.type !== "application/pdf" &&
+            !file.name.toLowerCase().endsWith(".pdf")
+        ) {
+            throw new Error("Please upload a valid PDF file.");
+        }
+
+        const MAX_PDF_SIZE = 5 * 1024 * 1024;
+
+        if (file.size > MAX_PDF_SIZE) {
+            throw new Error(
+                "PDF size cannot exceed 5 MB."
+            );
+        }
+
+        if (file.size === 0) {
+            throw new Error(
+                "The selected PDF file is empty."
+            );
+        }
+    }
+
+
+    // ----------------------------------
+    // 5. Extract PDF text
+    // ----------------------------------
+
+    async function extractPdfText() {
+
+        const file = pdfInput.files[0];
+
+        validatePdfFile(file);
+
+        const formData = new FormData();
+
+        formData.append("file", file);
+
+        const response = await fetch(
+            `${API_URL}/extract-pdf`,
+            {
+                method: "POST",
+                credentials: "include",
+                body: formData
+            }
+        );
+
+        let result;
+
+        try {
+            result = await response.json();
+        } catch {
+            throw new Error(
+                "Unable to read PDF extraction response."
+            );
+        }
+
+        if (!response.ok) {
+            throw new Error(
+                result.detail || "PDF extraction failed."
+            );
+        }
+
+        if (
+            typeof result.extracted_text !== "string" ||
+            !result.extracted_text.trim()
+        ) {
+            throw new Error(
+                "No readable text found in the PDF."
+            );
+        }
+
+        return result.extracted_text.trim();
+    }
+
+
+    // ----------------------------------
+    // 6. Submit review
+    // ----------------------------------
+
+    form.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        statusMessage.textContent = "";
+        statusMessage.className = "";
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Processing...";
+
+        try {
+
+            const inputType = document.querySelector(
+                'input[name="input_type"]:checked'
+            ).value;
+
+            let reviewText = "";
+
+
+            // Get text directly or extract it from PDF
+
+            if (inputType === "text") {
+
+                reviewText = validateReviewText(
+                    reviewInput.value
+                );
+
+            } else {
+
+                statusMessage.textContent =
+                    "Extracting PDF text...";
+
+                const extractedText = await extractPdfText();
+
+                reviewText = validateReviewText(
+                    extractedText
+                );
+
+            }
+
+
+            // Validate optional disease
+
+            const disease = validateOptionalField(
+                diseaseInput.value,
+                "Disease"
+            );
+
+
+            // Validate optional medicine
+
+            const medicine = validateOptionalField(
+                medicineInput.value,
+                "Medicine"
+            );
+
+
+            // Prepare API data
+
+            const data = {
+                disease: disease,
+                medicine: medicine,
+                review: reviewText
+            };
+
+
+            statusMessage.textContent =
+                "Generating ML prediction and extracting medical entities...";
+
+
+            // Submit review directly to FastAPI
+
+            const response = await fetch(
+                `${API_URL}/`,
+                {
+                    method: "POST",
+
+                    credentials: "include",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(data)
+                }
+            );
+
+
+            let result;
+
+            try {
+                result = await response.json();
+            } catch {
+                throw new Error(
+                    "Unable to read server response."
+                );
+            }
+
+
+            if (!response.ok) {
+
+                let errorMessage = "Review submission failed.";
+
+                if (typeof result.detail === "string") {
+
+                    errorMessage = result.detail;
+
+                } else if (Array.isArray(result.detail)) {
+
+                    errorMessage = result.detail
+                        .map(error => error.msg)
+                        .join(", ");
+
+                }
+
+                throw new Error(errorMessage);
+
+            }
+
+
+            if (!result.review_id) {
+                throw new Error(
+                    "Review submitted, but no review ID was returned."
+                );
+            }
+
+
+            // Success message
+
+            statusMessage.className = "success";
+
+            statusMessage.textContent =
+                "Review submitted successfully! Review ID: " +
+                result.review_id;
+
+
+            // Redirect to review details
+
+            window.location.href =
+                `/review/${result.review_id}/`;
+
+
+        } catch (error) {
+
+            statusMessage.className = "error";
+
+            statusMessage.textContent = error.message;
+
+            console.error(
+                "Review submission error:",
+                error
+            );
+
+        } finally {
+
+            submitButton.disabled = false;
+
+            submitButton.textContent = "Submit Review";
+
+        }
+
+    });
+
+
+    // ----------------------------------
+    // 7. Initial form state
+    // ----------------------------------
+
+    toggleInputType();
+
+</script>
+
+</body>
+</html>
