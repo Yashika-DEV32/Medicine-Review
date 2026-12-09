@@ -1,3 +1,4 @@
+
 fastapi
 uvicorn[standard]
 pydantic
@@ -9,3 +10,7 @@ scikit-learn
 pandas
 numpy
 httpx
+gliner
+pypdf
+python-multipart
+PyJWT
